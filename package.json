@@ -13,16 +13,23 @@
   ],
   "scripts": {
     "build": "bun run scripts/build.ts",
+    "build:bin": "bun run scripts/build-binaries.ts",
     "prepublishOnly": "bun run build"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@scriptc/runtime-darwin-x64": "0.5.2",
+    "@scriptc/runtime-linux-arm64-musl": "0.5.2",
+    "@scriptc/runtime-linux-x64-musl": "0.5.2",
+    "@types/bun": "latest",
+    "scriptc": "0.5.2"
   },
   "peerDependencies": {
     "typescript": "^5"
   },
   "dependencies": {
-    "cac": "^7.0.0",
     "picocolors": "^1.1.1"
-  }
+  },
+  "trustedDependencies": [
+    "scriptc"
+  ]
 }

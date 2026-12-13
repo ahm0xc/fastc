@@ -1,0 +1,51 @@
+name: Release
+
+# Pushing a tag like v0.0.5 builds the native binaries for macOS and Linux and
+# attaches them to a GitHub release, which is where install.sh downloads from.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # scriptc can only link macOS executables on a Mac; the Linux ones are
+    # cross-compiled from the same runner with zig.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - run: bun install --frozen-lockfile
+
+      - name: Check that the tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match package.json version $version" >&2
+            exit 1
+          fi
+
+      - run: bun run build:bin
+
+      - name: Smoke test
+        run: |
+          ./out/bin/fastc-darwin-arm64 --version
+          file out/bin/*
+          sh -n install.sh
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/release/* --title "$GITHUB_REF_NAME" --generate-notes
